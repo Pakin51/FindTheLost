@@ -1,12 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
-import { useNavigate, useParams } from "react-router";
+import { useEffect } from "react";
+import { useLocation, useNavigate, useParams } from "react-router";
 import { ArrowLeft, Phone } from "lucide-react";
 import { ApiError, getReportById } from "../services/api";
-import { useDeleteClue } from "../hooks/useReportMutations";
 import type { ReportDetail } from "../types";
 import ClueCard from "./report/ClueCard";
 import ClueForm from "./report/ClueForm";
-import ErrorNotice from "./report/ErrorNotice";
 import Photo from "./report/Photo";
 import { CATEGORY_LABEL, formatDateTime } from "./report/utils";
 
@@ -73,7 +72,16 @@ export default function ReportDetailPage() {
       !(err instanceof ApiError && err.status === 404) && failureCount < 2,
   });
 
-  const deleteClue = useDeleteClue(reportId);
+  // มาจากลิงก์ /reports/:id#clue-<id> → เลื่อนไปที่เบาะแสนั้นและไฮไลต์ไว้
+  const { hash } = useLocation();
+  const targetClueId = /^#clue-(\d+)$/.test(hash) ? Number(hash.slice(6)) : null;
+  const clueLoaded = report !== undefined;
+  useEffect(() => {
+    if (targetClueId === null || !clueLoaded) return;
+    document
+      .getElementById(`clue-${targetClueId}`)
+      ?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [targetClueId, clueLoaded]);
 
   // กลับหน้าก่อนหน้า ถ้าเปิดหน้านี้ตรง ๆ (ไม่มีประวัติ) ให้กลับ Dashboard
   const goBack = () => {
@@ -134,7 +142,6 @@ export default function ReportDetailPage() {
   }
 
   const isFound = report.status === "FOUND";
-  const deletingClueId = deleteClue.isPending ? deleteClue.variables : null;
 
   return (
     <DetailLayout onBack={goBack}>
@@ -204,8 +211,6 @@ export default function ReportDetailPage() {
           <ClueForm reportId={report.id} />
         )}
 
-        <ErrorNotice error={deleteClue.error} />
-
         {report.clues.length === 0 ? (
           <div className="text-center py-10 bg-white/60 rounded-2xl border border-dashed border-gray-300 text-gray-500">
             ยังไม่มีเบาะแสสำหรับรายการนี้
@@ -216,8 +221,7 @@ export default function ReportDetailPage() {
               <ClueCard
                 key={clue.id}
                 clue={clue}
-                onDelete={(clueId) => deleteClue.mutate(clueId)}
-                isDeleting={deletingClueId === clue.id}
+                highlighted={targetClueId === clue.id}
               />
             ))}
           </div>

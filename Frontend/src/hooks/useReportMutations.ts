@@ -4,6 +4,7 @@ import {
   createReport,
   deleteClue,
   deleteReport,
+  updateClue,
   updateReport,
   updateReportStatus,
 } from '../services/api';
@@ -11,6 +12,7 @@ import type {
   CreateClueInput,
   CreateReportInput,
   ReportStatus,
+  UpdateClueInput,
   UpdateReportInput,
 } from '../types';
 
@@ -88,6 +90,14 @@ export function useDeleteClue(reportId: number) {
   const invalidate = useInvalidateReport(reportId);
   return useMutation({
     mutationFn: (clueId: number) => deleteClue(clueId),
+    onSuccess: invalidate,
+  });
+}
+
+export function useUpdateClue(reportId: number, clueId: number) {
+  const invalidate = useInvalidateReport(reportId);
+  return useMutation({
+    mutationFn: (input: UpdateClueInput) => updateClue(clueId, input),
     onSuccess: invalidate,
   });
 }

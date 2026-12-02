@@ -16,8 +16,14 @@ export default function RegisterPage() {
     e.preventDefault();
     setError("");
 
-    if (!email.trim() || !username.trim() || !password) {
-      setError("กรุณากรอก Email, Username และ Password ให้ครบถ้วน");
+    if (!email.trim() || !username.trim() || !tel.trim() || !password) {
+      setError("กรุณากรอก Email, Username, Tel. และ Password ให้ครบถ้วน");
+      return;
+    }
+
+    // เบอร์โทรต้องมีตัวเลข 10 หลัก (ไม่นับเครื่องหมาย -)
+    if (!/^\d{10}$/.test(tel.replace(/-/g, ""))) {
+      setError("เบอร์โทรไม่ถูกต้อง (ต้องเป็นตัวเลข 10 หลัก)");
       return;
     }
 
@@ -26,7 +32,7 @@ export default function RegisterPage() {
       await registerUser({
         email: email.trim(),
         name: username.trim(),
-        tel: tel.trim() || undefined,
+        tel: tel.trim(),
         password,
       });
 
@@ -104,9 +110,13 @@ export default function RegisterPage() {
             <input
               id="tel"
               type="tel"
+              inputMode="tel"
+              maxLength={12}
               value={tel}
-              onChange={(e) => setTel(e.target.value)}
+              // อนุญาตเฉพาะตัวเลขและเครื่องหมาย - เท่านั้น
+              onChange={(e) => setTel(e.target.value.replace(/[^0-9-]/g, ""))}
               placeholder="08x-xxx-xxxx"
+              required
               className="w-full rounded-full bg-white px-5 py-2.5 text-sm text-gray-900 outline-none focus:ring-2 focus:ring-[#6694ff]"
             />
           </div>

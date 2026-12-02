@@ -56,13 +56,14 @@ FindTheLost/
 ├── Backend/
 │   ├── prisma/
 │   │   ├── schema.prisma      # กำหนดโครงสร้างตารางและ Enums
+│   │   ├── migrations/        # ประวัติ SQL Migration (Prisma Migrate)
 │   │   └── seed.ts            # จำลองข้อมูล Mock Data 40 รายการ
 │   ├── src/
 │   │   ├── lib/
 │   │   │   └── prisma.ts      # กำหนดการเชื่อมต่อ Prisma Client และ Pg Pool
 │   │   └── server.ts          # Express REST API Server
 │   ├── .env                   # ตัวแปรสภาพแวดล้อม (DATABASE_URL, DIRECT_URL)
-│   ├── prisma7.config.ts      # การตั้งค่า Prisma 7
+│   ├── prisma.config.ts       # การตั้งค่า Prisma 7
 │   ├── tsconfig.json
 │   └── package.json
 │
@@ -132,12 +133,15 @@ FindTheLost/
 
 4. **กรณีที่ฐานข้อมูลมีตารางและข้อมูลอยู่แล้ว** ให้ข้ามขั้นตอนนี้ไปที่ข้อ 5 ได้เลย
 
-   **กรณีฐานข้อมูลใหม่ที่ยังไม่มีตาราง** ให้ซิงค์โครงสร้างตารางและนำเข้าข้อมูลจำลอง (Mock Data 40 รายการ):
+   **กรณีฐานข้อมูลใหม่ที่ยังไม่มีตาราง** ให้สร้างตารางด้วย Prisma Migrate และนำเข้าข้อมูลจำลอง (Mock Data 40 รายการ):
    ```bash
-   npx prisma db push
+   npx prisma migrate deploy
    npx prisma db seed
    ```
-   > ถ้าแก้ `schema.prisma` เองแล้วต้องการให้ฐานข้อมูลตาม ให้รัน `npx prisma db push` อีกครั้ง
+   > ถ้าแก้ `schema.prisma` ให้รัน `npx prisma migrate dev --name <ชื่อการเปลี่ยนแปลง>` เพื่อสร้าง Migration ใหม่ในโฟลเดอร์ `prisma/migrations/`
+   >
+   > กรณีฐานข้อมูลเดิมถูกสร้างด้วย `db push` มาก่อน ให้รัน `npx prisma migrate resolve --applied 20261125000000_init` หนึ่งครั้ง เพื่อบอก Prisma ว่าตารางชุดแรกมีอยู่แล้ว
+   >
    > (ไม่ควรรัน `npx prisma db seed` ซ้ำกับฐานข้อมูลที่มีข้อมูลอยู่แล้ว)
 
 5. เริ่มต้นรันเซิร์ฟเวอร์ Backend:
