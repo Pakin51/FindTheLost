@@ -16,14 +16,15 @@
    - บันทึกข้อมูลสำคัญ: ชื่อ, ประเภท, วันที่หาย, รายละเอียด, สถานที่พบเห็นล่าสุด, เบอร์โทรติดต่อ, ลิงก์รูปภาพ
    - จัดการสถานะเคส: กำลังตามหา (LOST), พบแล้ว/ปิดเคส (FOUND)
    - หน้าแสดงรายละเอียดเคส (Report Detail Page): แสดงข้อมูลครบถ้วน, ลิงก์เบอร์โทรศัพท์เพื่อโทรออกได้ทันที, ฟังก์ชันแก้ไขข้อมูล และฟังก์ชันลบเคส
+   - หน้าจัดการรายการของฉัน (My Lost Page): สร้าง แก้ไข เปลี่ยนสถานะ และลบรายการแจ้งหายที่ตนเองเป็นผู้โพสต์
 
 3. ระบบแจ้งเบาะแส (Clues / Tips)
-   - ผู้ใช้สามารถส่งข้อความเบาะแส สถานที่พบเห็น และรูปถ่ายหลักฐานยืนยัน
+   - ผู้ใช้สามารถส่งข้อความเบาะแส สถานที่พบเห็น รูปถ่ายหลักฐานยืนยัน และเลือกเปิด/ปิดการแสดงเบอร์โทรศัพท์ติดต่อได้
    - ระบบป้องกันการส่งเบาะแสซ้ำหากเคสดังกล่าวปิดรับเบาะแสแล้ว (สถานะพบแล้ว)
-   - แสดงรายการเบาะแสเรียงตามเวลาล่าสุด พร้อมฟังก์ชันลบเบาะแส
+   - แสดงรายการเบาะแสเรียงตามเวลาล่าสุด พร้อมฟังก์ชันแก้ไขและลบเบาะแส (เฉพาะเจ้าของเบาะแส)
 
 4. ระบบประวัติ (History)
-   - ผู้ใช้สามารถตรวจสอบประวัติเบาะแสทั้งหมดที่ตนเองเคยส่งได้
+   - ผู้ใช้สามารถตรวจสอบ แก้ไข และลบประวัติเบาะแสทั้งหมดที่ตนเองเคยส่งได้
    - ตรวจสอบรายการที่ตนเองเคยโพสต์แจ้งหายไว้
 
 ---
@@ -56,42 +57,59 @@ FindTheLost/
 ├── Backend/
 │   ├── prisma/
 │   │   ├── schema.prisma      # กำหนดโครงสร้างตารางและ Enums
+│   │   ├── migrations/        # ประวัติ SQL Migration (Prisma Migrate)
 │   │   └── seed.ts            # จำลองข้อมูล Mock Data 40 รายการ
 │   ├── src/
 │   │   ├── lib/
 │   │   │   └── prisma.ts      # กำหนดการเชื่อมต่อ Prisma Client และ Pg Pool
 │   │   └── server.ts          # Express REST API Server
 │   ├── .env                   # ตัวแปรสภาพแวดล้อม (DATABASE_URL, DIRECT_URL)
-│   ├── prisma7.config.ts      # การตั้งค่า Prisma 7
+│   ├── prisma.config.ts       # การตั้งค่า Prisma 7
 │   ├── tsconfig.json
 │   └── package.json
 │
 ├── Frontend/
 │   ├── src/
 │   │   ├── components/
+│   │   │   ├── history/
+│   │   │   │   ├── ClueEditModal.tsx    # โมดอลแก้ไขเบาะแสในหน้าประวัติ
+│   │   │   │   ├── HistoryClueCard.tsx  # การ์ดแสดงประวัติเบาะแสที่เคยส่ง
+│   │   │   │   └── labels.ts            # ป้ายกำกับและสถานะสำหรับหน้าประวัติ
+│   │   │   ├── mylost/
+│   │   │   │   ├── ConfirmDialog.tsx    # กล่องยืนยันการลบรายการ
+│   │   │   │   ├── Modal.tsx            # โครงโมดอลกลาง
+│   │   │   │   ├── MyLostCard.tsx       # การ์ดแสดงรายการแจ้งหายของผู้ใช้
+│   │   │   │   ├── ReportFormModal.tsx  # โมดอลสร้าง/แก้ไขรายการแจ้งหาย
+│   │   │   │   └── labels.ts            # ป้ายกำกับหมวดหมู่และสถานะ
 │   │   │   ├── report/
-│   │   │   │   ├── ClueCard.tsx       # การ์ดแสดงข้อมูลเบาะแส
-│   │   │   │   ├── ClueForm.tsx       # ฟอร์มส่งเบาะแสใหม่
-│   │   │   │   ├── EditReportForm.tsx # ฟอร์มแก้ไขรายละเอียดเคส
-│   │   │   │   ├── ErrorNotice.tsx    # แจ้งเตือนข้อผิดพลาด
-│   │   │   │   ├── Photo.tsx          # แสดงผลรูปภาพพร้อม Placeholder
-│   │   │   │   └── utils.ts           # ฟังก์ชันจัดรูปแบบวันเวลาและสไตล์
-│   │   │   ├── Navbar.tsx             # แถบเมนูด้านบนและช่องค้นหา
-│   │   │   ├── Sidebar.tsx            # เมนูด้านข้าง (Dashboard, My Lost, History)
-│   │   │   ├── Layout.tsx             # โครงหน้าเว็บหลัก (Layout Wrapper)
-│   │   │   ├── HeroBanner.tsx         # แบนเนอร์แนะนำระบบและปุ่มแจ้งหาย
-│   │   │   ├── ReportCard.tsx         # การ์ดแสดงรายการของหายหน้าแรก
-│   │   │   ├── ReportSection.tsx      # ส่วนแสดงรายการแยกหมวดหมู่และปุ่มแสดงเพิ่มเติม
-│   │   │   ├── ReportDetailPage.tsx   # หน้ารายละเอียดเคสและรายการเบาะแส
-│   │   │   ├── Dashboard.tsx          # หน้าหลักแดชบอร์ด
-│   │   │   └── NotFoundPage.tsx       # หน้าแจ้งเตือนกรณีไม่พบ URL (404)
+│   │   │   │   ├── ClueCard.tsx         # การ์ดแสดงข้อมูลเบาะแส
+│   │   │   │   ├── ClueForm.tsx         # ฟอร์มส่งเบาะแสใหม่
+│   │   │   │   ├── EditReportForm.tsx   # ฟอร์มแก้ไขรายละเอียดเคส
+│   │   │   │   ├── ErrorNotice.tsx      # แจ้งเตือนข้อผิดพลาด
+│   │   │   │   ├── Photo.tsx            # แสดงผลรูปภาพพร้อม Placeholder
+│   │   │   │   └── utils.ts             # ฟังก์ชันจัดรูปแบบวันเวลาและสไตล์
+│   │   │   ├── Dashboard.tsx            # หน้าหลักแดชบอร์ด
+│   │   │   ├── HeroBanner.tsx           # แบนเนอร์แนะนำระบบและปุ่มแจ้งหาย
+│   │   │   ├── HistoryPage.tsx          # หน้าประวัติเบาะแสที่เคยส่ง
+│   │   │   ├── Layout.tsx               # โครงหน้าเว็บหลัก (Layout Wrapper)
+│   │   │   ├── LoginPage.tsx            # หน้าเข้าสู่ระบบ
+│   │   │   ├── MyLostPage.tsx           # หน้าจัดการรายการแจ้งหายของตนเอง
+│   │   │   ├── Navbar.tsx               # แถบเมนูด้านบนและช่องค้นหา
+│   │   │   ├── NotFoundPage.tsx         # หน้าแจ้งเตือนกรณีไม่พบ URL (404)
+│   │   │   ├── RegisterPage.tsx         # หน้าสมัครสมาชิก
+│   │   │   ├── ReportCard.tsx           # การ์ดแสดงรายการของหายหน้าแรก
+│   │   │   ├── ReportDetailPage.tsx     # หน้ารายละเอียดเคสและรายการเบาะแส
+│   │   │   ├── ReportSection.tsx        # ส่วนแสดงรายการแยกหมวดหมู่และปุ่มแสดงเพิ่มเติม
+│   │   │   └── Sidebar.tsx              # เมนูด้านข้าง (Dashboard, My Lost, History)
 │   │   ├── hooks/
-│   │   │   ├── useReportMutations.ts  # React Query Mutations สำหรับเคสและเบาะแส
-│   │   │   └── useUsers.ts            # Hook ดึงรายชื่อผู้ใช้
+│   │   │   ├── useReportMutations.ts    # React Query Mutations สำหรับเคสและเบาะแส
+│   │   │   └── useUsers.ts              # Hook ดึงรายชื่อผู้ใช้
 │   │   ├── services/
-│   │   │   └── api.ts                 # ฟังก์ชันเชื่อมต่อกับ Backend API
+│   │   │   └── api.ts                   # ฟังก์ชันเชื่อมต่อกับ Backend API
+│   │   ├── stores/
+│   │   │   └── useAuthStore.ts          # Zustand Store จัดการสถานะการเข้าสู่ระบบ
 │   │   ├── types/
-│   │   │   └── index.ts               # TypeScript Interfaces
+│   │   │   └── index.ts                 # TypeScript Interfaces
 │   │   ├── App.tsx                    # กำหนดเส้นทาง URL (Routes)
 │   │   ├── main.tsx                   # จุดเริ่มต้นแอปและ Router Provider
 │   │   └── index.css
@@ -132,12 +150,15 @@ FindTheLost/
 
 4. **กรณีที่ฐานข้อมูลมีตารางและข้อมูลอยู่แล้ว** ให้ข้ามขั้นตอนนี้ไปที่ข้อ 5 ได้เลย
 
-   **กรณีฐานข้อมูลใหม่ที่ยังไม่มีตาราง** ให้ซิงค์โครงสร้างตารางและนำเข้าข้อมูลจำลอง (Mock Data 40 รายการ):
+   **กรณีฐานข้อมูลใหม่ที่ยังไม่มีตาราง** ให้สร้างตารางด้วย Prisma Migrate และนำเข้าข้อมูลจำลอง (Mock Data 40 รายการ):
    ```bash
-   npx prisma db push
+   npx prisma migrate deploy
    npx prisma db seed
    ```
-   > ถ้าแก้ `schema.prisma` เองแล้วต้องการให้ฐานข้อมูลตาม ให้รัน `npx prisma db push` อีกครั้ง
+   > ถ้าแก้ `schema.prisma` ให้รัน `npx prisma migrate dev --name <ชื่อการเปลี่ยนแปลง>` เพื่อสร้าง Migration ใหม่ในโฟลเดอร์ `prisma/migrations/`
+   >
+   > กรณีฐานข้อมูลเดิมถูกสร้างด้วย `db push` มาก่อน ให้รัน `npx prisma migrate resolve --applied 20261125000000_init` หนึ่งครั้ง เพื่อบอก Prisma ว่าตารางชุดแรกมีอยู่แล้ว
+   >
    > (ไม่ควรรัน `npx prisma db seed` ซ้ำกับฐานข้อมูลที่มีข้อมูลอยู่แล้ว)
 
 5. เริ่มต้นรันเซิร์ฟเวอร์ Backend:
@@ -175,6 +196,7 @@ FindTheLost/
 | PATCH | `/api/reports/:id/status` | อัปเดตสถานะของเคส (`LOST` หรือ `FOUND`) |
 | DELETE | `/api/reports/:id` | ลบรายการแจ้งหายพร้อมเบาะแสที่เกี่ยวข้อง |
 | POST | `/api/clues` | ส่งเบาะแสให้กับเคส (ตรวจสอบสถานะว่าปิดเคสแล้วหรือไม่) |
+| PUT | `/api/clues/:id` | แก้ไขข้อมูลเบาะแส |
 | DELETE | `/api/clues/:id` | ลบข้อมูลเบาะแส |
 | GET | `/api/users/:userId/history` | ดึงประวัติเบาะแสและโพสต์ของผู้ใช้ |
 | GET | `/api/users/:userId/reports` | ดึงรายการแจ้งหายของผู้ใช้ (หน้า My Lost) |
@@ -186,8 +208,8 @@ FindTheLost/
 
 ## โครงสร้างฐานข้อมูล (Database Schema)
 
-- **User**: จัดเก็บข้อมูลผู้ใช้งาน (`id`, `email`, `password`, `name`, `tel`, `role`, `createdAt`)
-- **LostReport**: จัดเก็บข้อมูลการแจ้งหาย (`id`, `title`, `category`, `lostDate`, `description`, `lastSeenLocation`, `contactTel`, `imageUrl`, `status`, `userId`, `createdAt`)
+- **User**: จัดเก็บข้อมูลผู้ใช้งาน (`id`, `email`, `password`, `name`, `tel`, `role`, `createdAt`, `updatedAt`)
+- **LostReport**: จัดเก็บข้อมูลการแจ้งหาย (`id`, `title`, `category`, `lostDate`, `description`, `lastSeenLocation`, `contactTel`, `imageUrl`, `status`, `userId`, `createdAt`, `updatedAt`)
 - **Clue**: จัดเก็บเบาะแส (`id`, `message`, `imageUrl`, `location`, `showTel`, `reportId`, `userId`, `createdAt`)
 - **Enums**:
   - `Role`: `USER`, `ADMIN`
