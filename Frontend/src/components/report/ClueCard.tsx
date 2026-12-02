@@ -1,23 +1,22 @@
-import { MapPin, Phone, Trash2, User } from "lucide-react";
-import { useAuthStore } from "../../stores/useAuthStore";
+import { MapPin, Phone, User } from "lucide-react";
 import type { Clue } from "../../types";
 import Photo from "./Photo";
 import { formatDateTime } from "./utils";
 
 interface ClueCardProps {
   clue: Clue;
-  onDelete: (clueId: number) => void;
-  isDeleting: boolean;
+  /** true เมื่อเปิดหน้านี้มาจากลิงก์ #clue-<id> (เช่นกดจากหน้า History) */
+  highlighted?: boolean;
 }
 
-export default function ClueCard({ clue, onDelete, isDeleting }: ClueCardProps) {
-  const user = useAuthStore((s) => s.user);
-  const isOwner = user?.id === clue.userId;
-
+export default function ClueCard({ clue, highlighted = false }: ClueCardProps) {
   return (
     <article
-      className={`bg-[#f0f8ff] rounded-[28px] border border-blue-100/60 p-5 md:p-6 transition-opacity ${
-        isDeleting ? "opacity-50" : ""
+      id={`clue-${clue.id}`}
+      className={`scroll-mt-24 bg-[#f0f8ff] rounded-[28px] border p-5 md:p-6 transition-all ${
+        highlighted
+          ? "border-blue-500 ring-4 ring-blue-300/60"
+          : "border-blue-100/60"
       }`}
     >
       {clue.imageUrl && (
@@ -60,21 +59,7 @@ export default function ClueCard({ clue, onDelete, isDeleting }: ClueCardProps) 
             )}
           </span>
         </span>
-        <span className="inline-flex items-center gap-3">
-          <time dateTime={clue.createdAt}>{formatDateTime(clue.createdAt)}</time>
-          {isOwner && (
-            <button
-              type="button"
-              onClick={() => onDelete(clue.id)}
-              disabled={isDeleting}
-              title="ลบเบาะแสนี้"
-              aria-label="ลบเบาะแสนี้"
-              className="p-1.5 rounded-lg text-gray-500 hover:text-red-600 hover:bg-red-50 transition-colors cursor-pointer disabled:cursor-not-allowed"
-            >
-              <Trash2 className="w-4 h-4" aria-hidden />
-            </button>
-          )}
-        </span>
+        <time dateTime={clue.createdAt}>{formatDateTime(clue.createdAt)}</time>
       </footer>
     </article>
   );

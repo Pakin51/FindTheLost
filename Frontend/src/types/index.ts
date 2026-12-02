@@ -88,11 +88,20 @@ export interface CreateClueInput {
   userId: number;
 }
 
+// ข้อมูลที่ส่งไปแก้ไขเบาะแส (PUT /api/clues/:id)
+export interface UpdateClueInput {
+  message: string;
+  location: string;
+  imageUrl: string;
+  showTel: boolean;
+}
+
 export interface MyClue {
   id: number;
   message: string;
   imageUrl: string | null;
   location: string | null;
+  showTel: boolean;
   createdAt: string;
   report: Pick<LostReport, 'id' | 'title' | 'category' | 'status' | 'imageUrl' | 'lastSeenLocation'>;
 }
@@ -109,7 +118,7 @@ export interface AuthUser {
 export interface RegisterInput {
   email: string;
   name: string;
-  tel?: string;
+  tel: string;
   password: string;
 }
 

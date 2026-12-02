@@ -2,7 +2,7 @@ import express, { type Request, type Response } from "express";
 import cors from "cors";
 import dotenv from "dotenv";
 import { prisma } from "./lib/prisma.js";
-import { Category, ReportStatus } from "@prisma/client";
+import { Category, ReportStatus, Prisma } from "@prisma/client";
 import { z } from "zod";
 
 dotenv.config();
@@ -69,6 +69,27 @@ const createClueSchema = z.object({
   showTel: z.boolean().optional().default(false),
 });
 
+// Schema สำหรับแก้ไขเบาะแส (ไม่ให้ย้ายเคส/เปลี่ยนเจ้าของ)
+const updateClueSchema = z.object({
+  message: z.string().trim().min(1, "กรุณากรอกข้อความเบาะแส").max(1000, "ยาวเกิน 1000 ตัวอักษร"),
+  location: z.string().trim().max(300, "ยาวเกิน 300 ตัวอักษร").nullish(),
+  imageUrl: optionalUrl,
+  showTel: z.boolean().optional().default(false),
+});
+
+// Schema สำหรับสมัครสมาชิก (เบอร์โทรจำเป็นต้องกรอก และต้องเป็นตัวเลข 10 หลัก)
+const registerSchema = z.object({
+  // รูปแบบอีเมลแบบหลวม: มี @ และมีจุดในโดเมน (ยอมรับอีเมลสั้นๆ เช่น a@a.a)
+  email: z.string().trim().regex(/^[^\s@]+@[^\s@]+\.[^\s@]+$/, "อีเมลไม่ถูกต้อง"),
+  password: z.string().min(1, "กรุณากรอกรหัสผ่าน"),
+  name: z.string().trim().min(1, "กรุณากรอกชื่อผู้ใช้งาน").max(100, "ยาวเกิน 100 ตัวอักษร"),
+  tel: z
+    .string()
+    .trim()
+    .regex(/^[0-9-]+$/, "เบอร์โทรต้องเป็นตัวเลขเท่านั้น")
+    .refine((v) => /^\d{10}$/.test(v.replace(/-/g, "")), "เบอร์โทรต้องเป็นตัวเลข 10 หลัก"),
+});
+
 // ซ่อนเบอร์ผู้ส่งเบาะแสที่ไม่ได้ยินยอมให้แสดง (กรองที่ฝั่ง Server ไม่ส่งเบอร์ออกไปเลย)
 function maskClueTel<T extends { showTel: boolean; user: { tel?: string | null } }>(clue: T): T {
   return { ...clue, user: { ...clue.user, tel: clue.showTel ? clue.user.tel ?? null : null } };
@@ -94,7 +115,7 @@ app.get("/api/reports", async (req: Request, res: Response) => {
   try {
     const { category, status, search } = req.query;
 
-    const whereCondition: any = {};
+    const whereCondition: Prisma.LostReportWhereInput = {};
 
     // กรองตามประเภท (PERSON, PET, ITEM)
     if (category && typeof category === "string") {
@@ -375,7 +396,46 @@ app.post("/api/clues", async (req: Request, res: Response) => {
   }
 });
 
-// 3.2 ลบเบาะแส
+// 3.2 แก้ไขเบาะแส (PUT)
+app.put("/api/clues/:id", async (req: Request, res: Response) => {
+  try {
+    const id = parseId(req.params.id);
+    if (id === null) {
+      return res.status(400).json({ success: false, message: "ID ไม่ถูกต้อง" });
+    }
+
+    const parsed = updateClueSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({
+        success: false,
+        message: "ข้อมูลไม่ถูกต้อง",
+        errors: formatZodError(parsed.error),
+      });
+    }
+    const { message, imageUrl, location, showTel } = parsed.data;
+
+    const updated = await prisma.clue.update({
+      where: { id },
+      data: {
+        message,
+        imageUrl: imageUrl || null,
+        location: location || null,
+        showTel,
+      },
+      include: { user: { select: { id: true, name: true, tel: true } } },
+    });
+
+    res.json({ success: true, message: "แก้ไขเบาะแสเรียบร้อยแล้ว", data: maskClueTel(updated) });
+  } catch (error) {
+    if (prismaErrorCode(error) === "P2025") {
+      return res.status(404).json({ success: false, message: "ไม่พบเบาะแสที่ระบุ" });
+    }
+    console.error("Error updating clue:", error);
+    res.status(500).json({ success: false, message: "เกิดข้อผิดพลาดในการแก้ไขเบาะแส" });
+  }
+});
+
+// 3.3 ลบเบาะแส
 app.delete("/api/clues/:id", async (req: Request, res: Response) => {
   try {
     const id = parseId(req.params.id);
@@ -479,14 +539,15 @@ app.get("/api/users/:userId/reports", async (req: Request, res: Response) => {
 // 5.1 สมัครสมาชิก (Register)
 app.post("/api/auth/register", async (req: Request, res: Response) => {
   try {
-    const { email, password, name, tel } = req.body;
-
-    if (!email || !password || !name) {
+    const parsed = registerSchema.safeParse(req.body);
+    if (!parsed.success) {
       return res.status(400).json({
         success: false,
-        message: "กรุณากรอก email, password และ name",
+        message: "ข้อมูลไม่ถูกต้อง",
+        errors: formatZodError(parsed.error),
       });
     }
+    const { email, password, name, tel } = parsed.data;
 
     // ตรวจสอบว่า email ซ้ำหรือไม่
     const existingUser = await prisma.user.findUnique({ where: { email } });
@@ -499,7 +560,7 @@ app.post("/api/auth/register", async (req: Request, res: Response) => {
         email,
         password, // สามารถใช้ bcrypt.hash(password, 10) เพิ่มเติมได้
         name,
-        tel: tel || null,
+        tel,
       },
       select: {
         id: true,

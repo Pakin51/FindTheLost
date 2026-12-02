@@ -594,7 +594,7 @@ async function main() {
     },
   ];
 
-  // db push
+  // สร้างรายการแจ้งหายทั้ง 40 รายการ
   const createdReports = [];
   for (const report of reportsData) {
     const created = await prisma.lostReport.create({ data: report });
